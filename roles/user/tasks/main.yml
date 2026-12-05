@@ -1,0 +1,17 @@
+  - name: application setup
+    import_role:
+      name: common
+      tasks_from: app-setup
+  - name: nodejs setup
+    import_role:
+      name: common
+      tasks_from: nodejs
+  - name: systemd setup
+    import_role:
+      name: common
+      tasks_from: systemd-setup
+  - name: "enable and start {{ component }}"
+    service:
+      name: "{{ component }}"
+      state: restarted
+      enabled: true
