@@ -1,0 +1,75 @@
+  - name: enable nodejs:20
+    command: dnf module enable nodejs:20 -y
+  - name: install nodejs server
+    package:
+      name: nodejs
+      state: present
+  - name: Add roboshop system user
+    ansible.builtin.user:
+        name: roboshop
+        system: true
+        shell: /sbin/nologin
+        home: /app
+        comment: roboshop system user
+  - name: Remove file (delete file)
+    ansible.builtin.file:
+      path: /app
+      state: absent
+  - name: delete catalogue.zip in tmp directory
+    file:
+      path: /tmp/catalogue.zip
+      state: absent
+  - name: Create the app directory
+    ansible.builtin.file:
+      path: /app
+      state: directory
+  - name: Download application catalogue
+    ansible.builtin.get_url:
+      url: https://roboshop-artifacts.s3.amazonaws.com/catalogue-v3.zip
+      dest: /tmp/catalogue.zip
+  - name: Unzip application code into /app
+    ansible.builtin.unarchive:
+      src: /tmp/catalogue.zip
+      dest: /app
+      remote_src: true
+  - name: Install Node.js dependencies
+    community.general.npm:
+      path: /app
+      state: present
+  - name: Copy systemd service file from template
+    ansible.builtin.template:
+      src: catalogue.service.j2
+      dest: /etc/systemd/system/catalogue.service
+  - name: copy mongodb repo
+    copy:
+      src: mongo.repo
+      dest: /etc/yum.repos.d/mongo.repo
+  - name: install mongodb client
+    package:
+      name: mongodb-mongosh
+      state: present
+  - name: Check if the catalogue schema already exists
+    shell:  mongosh --host "{{ M0NGODB_HOST }}"
+        --eval 'db.getMongo().getDBNames().indexOf("catalogue")'
+    register: db_check
+    tags:
+    - mongodb
+  - name: print the output
+    debug:
+      msg: "{{ db_check }}"
+    tags:
+    - mongodb
+  - name: Load the master data
+    ansible.builtin.shell: "mongosh --host {{ M0NGODB_HOST }} < /app/db/master-data.js"
+    when: db_check.stdout | trim == "-1"
+    tags:
+    - mongodb
+  - name: Reload systemd and restart service
+    ansible.builtin.systemd_service:
+      name: catalogue
+      daemon_reload: true
+  - name: enable ans start catalogue
+    service:
+      name: catalogue
+      state: restarted
+      enabled: true
