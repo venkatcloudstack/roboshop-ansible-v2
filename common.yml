@@ -1,5 +1,4 @@
 - name: demo on common role
-  host: catalogue
+  hosts: catalogue
   roles:
   - demo
-  
