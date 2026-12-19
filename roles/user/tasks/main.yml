@@ -10,8 +10,7 @@
     import_role:
       name: common
       tasks_from: systemd-setup
-  - name: "enable and start {{ component }}"
-    service:
-      name: "{{ component }}"
-      state: restarted
-      enabled: true
+  - name: app-restart
+    import_role:
+      name: common
+      tasks_from: app-restart
