@@ -11,7 +11,7 @@
       state: present
   - name: start and enable mysql server
     service:
-      name: mysqld
+      name: mysqld  
       state: started
       enabled: true
   - name: setup root password
