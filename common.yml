@@ -1,0 +1,5 @@
+- name: demo on common role
+  host: catalogue
+  roles:
+  - demo
+  
