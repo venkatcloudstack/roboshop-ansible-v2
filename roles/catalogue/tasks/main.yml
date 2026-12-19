@@ -35,8 +35,7 @@
     tags:
     - mongodb
 
-  - name: enable ans start catalogue
-    service:
-      name: catalogue
-      state: restarted
-      enabled: true
+  - name: app restart
+    import_role:
+      name: common
+      tasks_from: app-restart
